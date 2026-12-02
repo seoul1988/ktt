@@ -1085,7 +1085,8 @@ export default function KTownPopupBanner() {
 
   return (
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/55 p-3 sm:p-5"
+      className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/55 p-3 sm:p-5"
+      style={{ paddingBottom: "calc(80px + env(safe-area-inset-bottom, 0px))" }}
       role="dialog"
       aria-modal="true"
       aria-label={
@@ -1107,14 +1108,14 @@ export default function KTownPopupBanner() {
       }}
     >
       <div
-        className="relative w-[calc(100vw-24px)] max-w-[460px] overflow-hidden border border-black/10 sm:w-[calc(100vw-40px)]"
+        className="relative shrink-0 overflow-hidden border border-black/10"
         style={{
-          width: `min(calc(100vw - 40px), ${Math.max(1, popupWidth) * (banner.image_url && banner.image_position === "background" ? imageZoom / 100 : 1)}px, calc((100dvh - 40px) * ${displayRatio}))`,
+          width: `min(calc(100vw - 40px), 460px, ${Math.max(1, popupWidth) * (banner.image_url && banner.image_position === "background" ? imageZoom / 100 : 1)}px, calc((100dvh - 112px - env(safe-area-inset-bottom, 0px)) * ${displayRatio}))`,
           maxWidth: "none",
           aspectRatio: popupAspectRatio,
 
           maxHeight:
-            "calc(100dvh - 32px)",
+            "calc(100dvh - 112px - env(safe-area-inset-bottom, 0px))",
 
           borderRadius:
             `${popupRadius}px`,
@@ -1145,7 +1146,7 @@ export default function KTownPopupBanner() {
                 className="h-full w-full"
                 style={{
                   objectFit:
-                    "fill",
+                    "contain",
 
                   // Background image zoom is applied to the popup itself.
 

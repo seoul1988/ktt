@@ -1124,8 +1124,12 @@ export default function BannerManagementPage() {
     return Math.max(minimum, Math.min(maximum, value));
   }
 
-  const resizeStart = useRef<{ x: number; y: number; width: number; height: number; scale: number } | null>(null);
-  const linkedImage = Boolean(imagePreview && imagePosition === "background" && stylePreset !== "hanging-donut");
+  const resizeStart = useRef<{ x: number; y: number; width: number; height: number; zoom: number } | null>(null);
+  const linkedImage = Boolean(imagePreview && imagePosition === "background" && stylePreset !== "hanging-donut" && stylePreset !== "circle");
+  const linkedZoomMax = Math.max(25, Math.min(300, Math.floor(1100 / Math.max(1, popupWidth) * 100)));
+  const linkedZoom = Math.min(imageZoom, linkedZoomMax);
+  const linkedWidth = popupWidth * linkedZoom / 100;
+  const linkedHeight = popupHeight * linkedZoom / 100;
 
   function resizeLinkedPopup(width: number, height: number) {
     setPopupWidth(Math.round(clamp(width, 320, 1100)));
@@ -1136,18 +1140,20 @@ export default function BannerManagementPage() {
   function startImageResize(event: React.PointerEvent<HTMLButtonElement>) {
     event.preventDefault();
     event.stopPropagation();
-    const frame = event.currentTarget.parentElement;
-    if (!frame) return;
-    const rect = frame.getBoundingClientRect();
-    resizeStart.current = { x: event.clientX, y: event.clientY, width: popupWidth, height: popupHeight, scale: rect.width / Math.max(1, popupWidth) };
+    const rect = event.currentTarget.parentElement?.getBoundingClientRect();
+    if (!rect || !rect.width || !rect.height) return;
+    resizeStart.current = { x: event.clientX, y: event.clientY, width: rect.width, height: rect.height, zoom: linkedZoom };
     event.currentTarget.setPointerCapture(event.pointerId);
   }
 
   function moveImageResize(event: React.PointerEvent<HTMLButtonElement>) {
     const start = resizeStart.current;
-    if (!start || !start.scale) return;
+    if (!start) return;
     event.stopPropagation();
-    resizeLinkedPopup(start.width + (event.clientX - start.x) / start.scale, start.height + (event.clientY - start.y) / start.scale);
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    const scale = 1 + (dx * start.width + dy * start.height) / (start.width ** 2 + start.height ** 2);
+    setImageZoom(Math.round(clamp(start.zoom * scale, 25, linkedZoomMax)));
   }
 
   function handlePreviewPointerMove(
@@ -1556,7 +1562,7 @@ export default function BannerManagementPage() {
                   </select>
                 </label>
 
-                <label>
+                <label hidden={linkedImage}>
                   <span className="mb-1 block text-xs font-black text-[#667085]">
                     Popup Width (px)
                   </span>
@@ -2058,15 +2064,15 @@ export default function BannerManagementPage() {
                       이미지 확대 · 축소
                     </span>
                     <span className="rounded bg-[#FFF3DF] px-2 py-0.5 text-[11px] font-black text-[#B64032]">
-                      {imageZoom}%
+                      {linkedImage ? linkedZoom : imageZoom}%
                     </span>
                   </div>
                   <input
                     type="range"
                     min={25}
-                    max={300}
-                    step={5}
-                    value={imageZoom}
+                    max={linkedImage ? linkedZoomMax : 300}
+                    step={1}
+                    value={linkedImage ? linkedZoom : imageZoom}
                     onChange={(event) =>
                       setImageZoom(Number(event.target.value))
                     }
@@ -2117,7 +2123,7 @@ export default function BannerManagementPage() {
 
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
                   <div className="rounded-xl bg-blue-50 px-3 py-2 text-xs font-black text-blue-700">
-                    팝업 크기: {popupWidth}px × {popupHeight}px
+                    팝업 크기: {Math.round(linkedImage ? linkedWidth : popupWidth)}px × {Math.round(linkedImage ? linkedHeight : popupHeight)}px
                   </div>
 
                   <div className="rounded-xl bg-amber-50 px-3 py-2 text-xs font-black text-amber-700">
@@ -2126,7 +2132,7 @@ export default function BannerManagementPage() {
                 </div>
 
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  <NumberControl label="팝업 세로 크기 (px)" value={popupHeight} min={320} max={2400} onChange={(value) => linkedImage ? resizeLinkedPopup(popupWidth, value) : setPopupHeight(value)} />
+                  {!linkedImage && <NumberControl label="팝업 세로 크기 (px)" value={popupHeight} min={320} max={2400} onChange={setPopupHeight} />}
                   <NumberControl label="글자 영역 가로 크기 (%)" value={textWidth} min={20} max={100} onChange={setTextWidth} />
                   <NumberControl label="글자 Left 위치 (%)" value={textX} min={0} max={Math.max(0, 100 - textWidth)} onChange={setTextX} />
                   <NumberControl label="글자 위쪽 위치 (%)" value={textY} min={0} max={92} onChange={setTextY} />
@@ -2253,7 +2259,7 @@ export default function BannerManagementPage() {
                 maxWidth: "100%",
                 borderRadius: stylePreset === "hanging-donut" ? "0px" : `${popupRadius}px`,
                 boxShadow: stylePreset === "hanging-donut" ? "none" : getPopupShadow(popupShadow),
-                width: linkedImage ? `${Math.min(100, popupWidth / 1100 * 100 * imageZoom / 100)}%` : `min(100%, ${popupWidth}px)`,
+                width: linkedImage ? `${Math.min(100, linkedWidth / 1100 * 100)}%` : `min(100%, ${popupWidth}px)`,
                 aspectRatio: stylePreset === "circle" ? "1 / 1" : `${Math.max(1, popupWidth)} / ${Math.max(1, popupHeight)}`,
                 backgroundColor: stylePreset === "hanging-donut" ? "transparent" : backgroundColor,
                 touchAction: "none",
@@ -2268,9 +2274,19 @@ export default function BannerManagementPage() {
                   <img
                     src={imagePreview}
                     alt=""
+                    onLoad={(event) => {
+                      if (!linkedImage) return;
+                      const { naturalWidth, naturalHeight } = event.currentTarget;
+                      if (!naturalWidth || !naturalHeight) return;
+                      const ratio = naturalHeight / naturalWidth;
+                      const width = Math.round(Math.min(720, 2400 / ratio));
+                      setPopupWidth(Math.max(320, width));
+                      setPopupHeight(Math.round(clamp(Math.max(320, width) * ratio, 320, 2400)));
+                      setImageZoom((zoom) => Math.min(zoom, Math.floor(1100 / Math.max(320, width) * 100)));
+                    }}
                     className="h-full w-full"
                     style={{
-                      objectFit: linkedImage ? "fill" : imageFit,
+                      objectFit: linkedImage ? "contain" : imageFit,
                       transform: stylePreset === "hanging-donut" ? `scale(${imageZoom / 100})` : undefined,
                       transformOrigin: "center",
                     }}
@@ -2289,7 +2305,7 @@ export default function BannerManagementPage() {
 
               {stylePreset !== "hanging-donut" && (
                 <div className="absolute bottom-2 right-2 z-30 rounded-lg bg-white/90 px-2 py-1 text-[10px] font-black text-[#172033] shadow">
-                  팝업 {popupWidth}px × {popupHeight}px
+                  팝업 {Math.round(linkedImage ? linkedWidth : popupWidth)}px × {Math.round(linkedImage ? linkedHeight : popupHeight)}px
                 </div>
               )}
 
