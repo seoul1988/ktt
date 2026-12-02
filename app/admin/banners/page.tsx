@@ -1129,7 +1129,7 @@ export default function BannerManagementPage() {
 
   function resizeLinkedPopup(width: number, height: number) {
     setPopupWidth(Math.round(clamp(width, 320, 1100)));
-    setPopupHeight(Math.round(clamp(height, 320, 900)));
+    setPopupHeight(Math.round(clamp(height, 320, 2400)));
     fitImageToPopup();
   }
 
@@ -2126,7 +2126,7 @@ export default function BannerManagementPage() {
                 </div>
 
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  <NumberControl label="팝업 세로 크기 (px)" value={popupHeight} min={320} max={900} onChange={(value) => linkedImage ? resizeLinkedPopup(popupWidth, value) : setPopupHeight(value)} />
+                  <NumberControl label="팝업 세로 크기 (px)" value={popupHeight} min={320} max={2400} onChange={(value) => linkedImage ? resizeLinkedPopup(popupWidth, value) : setPopupHeight(value)} />
                   <NumberControl label="글자 영역 가로 크기 (%)" value={textWidth} min={20} max={100} onChange={setTextWidth} />
                   <NumberControl label="글자 Left 위치 (%)" value={textX} min={0} max={Math.max(0, 100 - textWidth)} onChange={setTextX} />
                   <NumberControl label="글자 위쪽 위치 (%)" value={textY} min={0} max={92} onChange={setTextY} />
