@@ -423,18 +423,6 @@ export default function BannerManagementPage() {
   const [linkUrl, setLinkUrl] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState("");
-  const [posterRatio, setPosterRatio] = useState<number | null>(null);
-  useEffect(() => {
-    setPosterRatio(null);
-    if (!imagePreview) return;
-    let active = true;
-    const image = new Image();
-    image.onload = () => {
-      if (active && image.naturalHeight) setPosterRatio(image.naturalWidth / image.naturalHeight);
-    };
-    image.src = imagePreview;
-    return () => { active = false; };
-  }, [imagePreview]);
   const [removeImageRequested, setRemoveImageRequested] = useState(false);
   const [backgroundColor, setBackgroundColor] =
     useState(TEMPLATES[0].backgroundColor);
@@ -2112,7 +2100,7 @@ export default function BannerManagementPage() {
                 </div>
 
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  <NumberControl label="팝업 세로 크기 (px)" value={popupHeight} min={320} max={900} onChange={(value) => { setPopupHeight(value); fitImageToPopup(); }} />
+                  <NumberControl label="팝업 세로 크기 (px)" value={popupHeight} min={320} max={900} onChange={(value) => { setPopupHeight(value); }} />
                   <NumberControl label="글자 영역 가로 크기 (%)" value={textWidth} min={20} max={100} onChange={setTextWidth} />
                   <NumberControl label="글자 Left 위치 (%)" value={textX} min={0} max={Math.max(0, 100 - textWidth)} onChange={setTextX} />
                   <NumberControl label="글자 위쪽 위치 (%)" value={textY} min={0} max={92} onChange={setTextY} />
@@ -2236,11 +2224,11 @@ export default function BannerManagementPage() {
             <div
               className={`relative mt-4 overflow-hidden ${stylePreset === "hanging-donut" ? "border-0 bg-transparent" : "border border-black/10"}`}
               style={{
-                maxWidth: `${popupWidth}px`,
+                maxWidth: `${popupWidth * (imagePreview && imagePosition === "background" && stylePreset !== "hanging-donut" ? imageZoom / 100 : 1)}px`,
                 borderRadius: stylePreset === "hanging-donut" ? "0px" : `${popupRadius}px`,
                 boxShadow: stylePreset === "hanging-donut" ? "none" : getPopupShadow(popupShadow),
-                height: imagePreview && imagePosition === "background" && !textEnabled && stylePreset !== "circle" && stylePreset !== "hanging-donut" && posterRatio ? "auto" : `${popupHeight}px`,
-                aspectRatio: imagePreview && imagePosition === "background" && !textEnabled && stylePreset !== "circle" && stylePreset !== "hanging-donut" && posterRatio ? String(posterRatio) : undefined,
+                width: `${imagePreview && imagePosition === "background" && stylePreset !== "hanging-donut" ? Math.min(100, imageZoom) : 100}%`,
+                aspectRatio: stylePreset === "circle" ? "1 / 1" : `${Math.max(1, popupWidth)} / ${Math.max(1, popupHeight)}`,
                 backgroundColor: stylePreset === "hanging-donut" ? "transparent" : backgroundColor,
                 touchAction: "none",
               }}
@@ -2256,8 +2244,8 @@ export default function BannerManagementPage() {
                     alt=""
                     className="h-full w-full"
                     style={{
-                      objectFit: !textEnabled && stylePreset !== "circle" && stylePreset !== "hanging-donut" ? "contain" : imageFit,
-                      transform: !textEnabled && stylePreset !== "circle" && stylePreset !== "hanging-donut" ? undefined : `scale(${imageZoom / 100})`,
+                      objectFit: imageFit,
+                      transform: stylePreset === "hanging-donut" ? `scale(${imageZoom / 100})` : undefined,
                       transformOrigin: "center",
                     }}
                   />
