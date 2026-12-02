@@ -143,11 +143,13 @@ function imageUrl(
   supabase: ReturnType<typeof getAdminClient>,
   path: string | null,
 ) {
-  if (!path) return null;
+  const imagePath = String(path || "").trim();
+  if (!imagePath) return null;
+  if (/^https?:\/\//i.test(imagePath)) return imagePath;
 
   return supabase.storage
     .from(BUCKET)
-    .getPublicUrl(path).data.publicUrl;
+    .getPublicUrl(imagePath).data.publicUrl;
 }
 
 function normalizeBanner(
