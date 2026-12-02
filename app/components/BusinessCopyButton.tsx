@@ -6,7 +6,7 @@ export default function BusinessCopyButton() {
   const [copied, setCopied] = useState(false);
 
   async function copyCurrentUrl() {
-    const currentUrl = window.location.href;
+    const currentUrl = "https://www.ktowntriangle.com" + window.location.pathname;
 
     try {
       await navigator.clipboard.writeText(currentUrl);

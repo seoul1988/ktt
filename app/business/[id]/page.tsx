@@ -505,7 +505,7 @@ export default async function BusinessPage({
                   spot.address ||
                   spot.city ||
                   "Triangle Area"
-                } ${spot.website_url || ""}`,
+                } https://www.ktowntriangle.com/business/${spot.id}`,
               )}`}
               aria-label={`Share ${spot.name}`}
               className="flex min-w-0 flex-col items-center justify-start gap-1 active:scale-95"
