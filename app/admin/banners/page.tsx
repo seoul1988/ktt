@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import ProfileButton from "@/app/components/ProfileButton";
 
@@ -1124,6 +1124,32 @@ export default function BannerManagementPage() {
     return Math.max(minimum, Math.min(maximum, value));
   }
 
+  const resizeStart = useRef<{ x: number; y: number; width: number; height: number; scale: number } | null>(null);
+  const linkedImage = Boolean(imagePreview && imagePosition === "background" && stylePreset !== "hanging-donut");
+
+  function resizeLinkedPopup(width: number, height: number) {
+    setPopupWidth(Math.round(clamp(width, 320, 1100)));
+    setPopupHeight(Math.round(clamp(height, 320, 900)));
+    fitImageToPopup();
+  }
+
+  function startImageResize(event: React.PointerEvent<HTMLButtonElement>) {
+    event.preventDefault();
+    event.stopPropagation();
+    const frame = event.currentTarget.parentElement;
+    if (!frame) return;
+    const rect = frame.getBoundingClientRect();
+    resizeStart.current = { x: event.clientX, y: event.clientY, width: popupWidth, height: popupHeight, scale: rect.width / Math.max(1, popupWidth) };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function moveImageResize(event: React.PointerEvent<HTMLButtonElement>) {
+    const start = resizeStart.current;
+    if (!start || !start.scale) return;
+    event.stopPropagation();
+    resizeLinkedPopup(start.width + (event.clientX - start.x) / start.scale, start.height + (event.clientY - start.y) / start.scale);
+  }
+
   function handlePreviewPointerMove(
     event: React.PointerEvent<HTMLDivElement>,
   ) {
@@ -1542,7 +1568,7 @@ export default function BannerManagementPage() {
                       step={10}
                       value={popupWidth}
                       onChange={(event) =>
-                        (setPopupWidth(Number(event.target.value)), fitImageToPopup())
+                        linkedImage ? resizeLinkedPopup(Number(event.target.value), popupHeight) : setPopupWidth(Number(event.target.value))
                       }
                       className="w-full"
                     />
@@ -1552,7 +1578,7 @@ export default function BannerManagementPage() {
                       max={1100}
                       value={popupWidth}
                       onChange={(event) =>
-                        (setPopupWidth(Number(event.target.value)), fitImageToPopup())
+                        linkedImage ? resizeLinkedPopup(Number(event.target.value), popupHeight) : setPopupWidth(Number(event.target.value))
                       }
                       className="w-full rounded-xl border border-[#D9CFC2] px-3 py-3 text-sm font-black"
                     />
@@ -2100,14 +2126,14 @@ export default function BannerManagementPage() {
                 </div>
 
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  <NumberControl label="팝업 세로 크기 (px)" value={popupHeight} min={320} max={900} onChange={(value) => { setPopupHeight(value); }} />
+                  <NumberControl label="팝업 세로 크기 (px)" value={popupHeight} min={320} max={900} onChange={(value) => linkedImage ? resizeLinkedPopup(popupWidth, value) : setPopupHeight(value)} />
                   <NumberControl label="글자 영역 가로 크기 (%)" value={textWidth} min={20} max={100} onChange={setTextWidth} />
                   <NumberControl label="글자 Left 위치 (%)" value={textX} min={0} max={Math.max(0, 100 - textWidth)} onChange={setTextX} />
                   <NumberControl label="글자 위쪽 위치 (%)" value={textY} min={0} max={92} onChange={setTextY} />
-                  <NumberControl label="이미지 가로 크기 (%)" value={imageWidth} min={10} max={100} onChange={setImageWidth} />
-                  <NumberControl label="이미지 세로 크기 (%)" value={imageHeight} min={10} max={100} onChange={setImageHeight} />
-                  <NumberControl label="이미지 Left 위치 (%)" value={imageX} min={0} max={Math.max(0, 100 - imageWidth)} onChange={setImageX} />
-                  <NumberControl label="이미지 위쪽 위치 (%)" value={imageY} min={0} max={Math.max(0, 100 - imageHeight)} onChange={setImageY} />
+                  {!linkedImage && (<NumberControl label="이미지 가로 크기 (%)" value={imageWidth} min={10} max={100} onChange={setImageWidth} />)}
+                  {!linkedImage && (<NumberControl label="이미지 세로 크기 (%)" value={imageHeight} min={10} max={100} onChange={setImageHeight} />)}
+                  {!linkedImage && (<NumberControl label="이미지 Left 위치 (%)" value={imageX} min={0} max={Math.max(0, 100 - imageWidth)} onChange={setImageX} />)}
+                  {!linkedImage && (<NumberControl label="이미지 위쪽 위치 (%)" value={imageY} min={0} max={Math.max(0, 100 - imageHeight)} onChange={setImageY} />)}
                 </div>
               </div>
 
@@ -2218,16 +2244,16 @@ export default function BannerManagementPage() {
 
             <p className="mt-2 text-xs font-medium leading-5 text-[#667085]">
               {textEnabled ? "Title · Description을 각각 마우스로 끌어 이동하세요. 버튼도 별도로 자유 드래그할 수 있습니다. " : "Title·Description은 숨김 상태입니다. 버튼은 별도로 자유 드래그할 수 있습니다. "}
-              크기는 Left의 슬라이더에서 조절합니다.
+              배경 이미지는 오른쪽 아래 모서리를 잡아 크기를 조절할 수 있습니다.
             </p>
 
             <div
               className={`relative mt-4 overflow-hidden ${stylePreset === "hanging-donut" ? "border-0 bg-transparent" : "border border-black/10"}`}
               style={{
-                maxWidth: `${popupWidth * (imagePreview && imagePosition === "background" && stylePreset !== "hanging-donut" ? imageZoom / 100 : 1)}px`,
+                maxWidth: "100%",
                 borderRadius: stylePreset === "hanging-donut" ? "0px" : `${popupRadius}px`,
                 boxShadow: stylePreset === "hanging-donut" ? "none" : getPopupShadow(popupShadow),
-                width: `${imagePreview && imagePosition === "background" && stylePreset !== "hanging-donut" ? Math.min(100, imageZoom) : 100}%`,
+                width: linkedImage ? `${Math.min(100, popupWidth / 1100 * 100 * imageZoom / 100)}%` : `min(100%, ${popupWidth}px)`,
                 aspectRatio: stylePreset === "circle" ? "1 / 1" : `${Math.max(1, popupWidth)} / ${Math.max(1, popupHeight)}`,
                 backgroundColor: stylePreset === "hanging-donut" ? "transparent" : backgroundColor,
                 touchAction: "none",
@@ -2244,12 +2270,21 @@ export default function BannerManagementPage() {
                     alt=""
                     className="h-full w-full"
                     style={{
-                      objectFit: imageFit,
+                      objectFit: linkedImage ? "fill" : imageFit,
                       transform: stylePreset === "hanging-donut" ? `scale(${imageZoom / 100})` : undefined,
                       transformOrigin: "center",
                     }}
                   />
                 </div>
+              )}
+
+              {linkedImage && (
+                <button type="button" aria-label="이미지와 팝업 크기 조절" title="드래그하여 이미지와 배경 크기 조절"
+                  className="absolute bottom-0 right-0 z-[60] h-7 w-7 cursor-nwse-resize touch-none rounded-tl-lg border-2 border-white bg-amber-500 text-white font-bold"
+                  onPointerDown={startImageResize} onPointerMove={moveImageResize}
+                  onPointerUp={() => { resizeStart.current = null; }}
+                  onPointerCancel={() => { resizeStart.current = null; }}
+                  onLostPointerCapture={() => { resizeStart.current = null; }}>↘</button>
               )}
 
               {stylePreset !== "hanging-donut" && (

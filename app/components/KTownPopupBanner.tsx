@@ -1109,7 +1109,7 @@ export default function KTownPopupBanner() {
       <div
         className="relative w-[calc(100vw-24px)] max-w-[460px] overflow-hidden border border-black/10 sm:w-[calc(100vw-40px)]"
         style={{
-          width: `min(calc(100vw - 40px), ${Math.min(460, Math.max(1, popupWidth)) * (banner.image_url && banner.image_position === "background" ? imageZoom / 100 : 1)}px, calc((100dvh - 40px) * ${displayRatio}))`,
+          width: `min(calc(100vw - 40px), ${Math.max(1, popupWidth) * (banner.image_url && banner.image_position === "background" ? imageZoom / 100 : 1)}px, calc((100dvh - 40px) * ${displayRatio}))`,
           maxWidth: "none",
           aspectRatio: popupAspectRatio,
 
@@ -1145,7 +1145,7 @@ export default function KTownPopupBanner() {
                 className="h-full w-full"
                 style={{
                   objectFit:
-                    imageFit,
+                    "fill",
 
                   // Background image zoom is applied to the popup itself.
 
