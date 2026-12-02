@@ -619,7 +619,7 @@ export async function POST(request: Request) {
             formData.get("popup_shadow"),
           ),
           popup_height: boundedInteger(
-            formData.get("popup_height"), 520, 320, 900,
+            formData.get("popup_height"), 520, 320, 2400,
           ),
           lead_capture_enabled: parseBoolean(formData.get("lead_capture_enabled")),
           email_placeholder: String(formData.get("email_placeholder") || "Enter email to claim").trim().slice(0, 160),
@@ -959,7 +959,7 @@ export async function PATCH(request: Request) {
             formData.get("popup_shadow"),
           ),
           popup_height: boundedInteger(
-            formData.get("popup_height"), 520, 320, 900,
+            formData.get("popup_height"), 520, 320, 2400,
           ),
           lead_capture_enabled: parseBoolean(formData.get("lead_capture_enabled")),
           email_placeholder: String(formData.get("email_placeholder") || "Enter email to claim").trim().slice(0, 160),
