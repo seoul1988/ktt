@@ -645,6 +645,19 @@ export default function KTownPopupBanner() {
       ],
     );
 
+  const [posterSize, setPosterSize] = useState<{ url: string; ratio: number } | null>(null);
+  const posterUrl = banner?.image_url;
+  useEffect(() => {
+    if (!posterUrl) return;
+    let active = true;
+    const image = new Image();
+    image.onload = () => {
+      if (active && image.naturalHeight) setPosterSize({ url: posterUrl, ratio: image.naturalWidth / image.naturalHeight });
+    };
+    image.src = posterUrl;
+    return () => { active = false; };
+  }, [posterUrl]);
+
   /*
    * 표시할 Popup이 없으면 렌더링 안 함
    */
@@ -681,6 +694,10 @@ export default function KTownPopupBanner() {
     banner.style_preset ===
     "circle";
 
+  const isImagePoster = !!banner.image_url && banner.image_position === "background" &&
+    !isCirclePopup && !String(banner.title || "").trim() && !String(banner.subtitle || "").trim();
+  const posterRatio = isImagePoster && posterSize && posterSize.url === banner.image_url ? posterSize.ratio : null;
+  const displayRatio = posterRatio || (isCirclePopup ? 1 : Math.max(1, popupWidth) / Math.max(1, popupHeight));
   const popupAspectRatio =
     isCirclePopup
       ? "1 / 1"
@@ -1108,8 +1125,8 @@ export default function KTownPopupBanner() {
       <div
         className="relative w-[calc(100vw-24px)] max-w-[460px] overflow-hidden border border-black/10 sm:w-[calc(100vw-40px)]"
         style={{
-          aspectRatio:
-            popupAspectRatio,
+          width: `min(calc(100vw - 40px), ${Math.min(460, Math.max(1, popupWidth))}px, calc((100dvh - 40px) * ${displayRatio}))`,
+          aspectRatio: posterRatio ? String(posterRatio) : popupAspectRatio,
 
           maxHeight:
             "calc(100dvh - 32px)",
@@ -1143,10 +1160,10 @@ export default function KTownPopupBanner() {
                 className="h-full w-full"
                 style={{
                   objectFit:
-                    imageFit,
+                    isImagePoster ? "contain" : imageFit,
 
                   transform:
-                    `scale(${
+                    isImagePoster ? undefined : `scale(${
                       imageZoom /
                       100
                     })`,

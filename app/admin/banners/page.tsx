@@ -423,6 +423,18 @@ export default function BannerManagementPage() {
   const [linkUrl, setLinkUrl] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState("");
+  const [posterRatio, setPosterRatio] = useState<number | null>(null);
+  useEffect(() => {
+    setPosterRatio(null);
+    if (!imagePreview) return;
+    let active = true;
+    const image = new Image();
+    image.onload = () => {
+      if (active && image.naturalHeight) setPosterRatio(image.naturalWidth / image.naturalHeight);
+    };
+    image.src = imagePreview;
+    return () => { active = false; };
+  }, [imagePreview]);
   const [removeImageRequested, setRemoveImageRequested] = useState(false);
   const [backgroundColor, setBackgroundColor] =
     useState(TEMPLATES[0].backgroundColor);
@@ -467,9 +479,17 @@ export default function BannerManagementPage() {
   const [imageX, setImageX] = useState(0);
   const [imageY, setImageY] = useState(0);
   const [imageWidth, setImageWidth] = useState(100);
-  const [imageHeight, setImageHeight] = useState(42);
-  const [imageFit, setImageFit] = useState<ImageFit>("contain");
+  const [imageHeight, setImageHeight] = useState(100);
+  const [imageFit, setImageFit] = useState<ImageFit>("fill");
   const [imageZoom, setImageZoom] = useState(100);
+  const fitImageToPopup = () => {
+    setImageX(0);
+    setImageY(0);
+    setImageWidth(100);
+    setImageHeight(100);
+    setImageFit("fill");
+    setImageZoom(100);
+  };
   const [stylePreset, setStylePreset] =
     useState<PopupPresetId>("rounded");
   const [popupRadius, setPopupRadius] = useState(28);
@@ -656,8 +676,8 @@ export default function BannerManagementPage() {
     setImageX(0);
     setImageY(0);
     setImageWidth(100);
-    setImageHeight(42);
-    setImageFit("contain");
+    setImageHeight(100);
+    setImageFit("fill");
     setImageZoom(100);
     setStylePreset("rounded");
     setPopupRadius(28);
@@ -1534,7 +1554,7 @@ export default function BannerManagementPage() {
                       step={10}
                       value={popupWidth}
                       onChange={(event) =>
-                        setPopupWidth(Number(event.target.value))
+                        (setPopupWidth(Number(event.target.value)), fitImageToPopup())
                       }
                       className="w-full"
                     />
@@ -1544,7 +1564,7 @@ export default function BannerManagementPage() {
                       max={1100}
                       value={popupWidth}
                       onChange={(event) =>
-                        setPopupWidth(Number(event.target.value))
+                        (setPopupWidth(Number(event.target.value)), fitImageToPopup())
                       }
                       className="w-full rounded-xl border border-[#D9CFC2] px-3 py-3 text-sm font-black"
                     />
@@ -1882,6 +1902,7 @@ export default function BannerManagementPage() {
                     }
 
                     setImageFile(file);
+                    fitImageToPopup();
                     setRemoveImageRequested(false);
                     setImagePreview(
                       URL.createObjectURL(file),
@@ -2091,7 +2112,7 @@ export default function BannerManagementPage() {
                 </div>
 
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  <NumberControl label="팝업 세로 크기 (px)" value={popupHeight} min={320} max={900} onChange={setPopupHeight} />
+                  <NumberControl label="팝업 세로 크기 (px)" value={popupHeight} min={320} max={900} onChange={(value) => { setPopupHeight(value); fitImageToPopup(); }} />
                   <NumberControl label="글자 영역 가로 크기 (%)" value={textWidth} min={20} max={100} onChange={setTextWidth} />
                   <NumberControl label="글자 Left 위치 (%)" value={textX} min={0} max={Math.max(0, 100 - textWidth)} onChange={setTextX} />
                   <NumberControl label="글자 위쪽 위치 (%)" value={textY} min={0} max={92} onChange={setTextY} />
@@ -2218,7 +2239,8 @@ export default function BannerManagementPage() {
                 maxWidth: `${popupWidth}px`,
                 borderRadius: stylePreset === "hanging-donut" ? "0px" : `${popupRadius}px`,
                 boxShadow: stylePreset === "hanging-donut" ? "none" : getPopupShadow(popupShadow),
-                height: `${popupHeight}px`,
+                height: imagePreview && imagePosition === "background" && !textEnabled && stylePreset !== "circle" && stylePreset !== "hanging-donut" && posterRatio ? "auto" : `${popupHeight}px`,
+                aspectRatio: imagePreview && imagePosition === "background" && !textEnabled && stylePreset !== "circle" && stylePreset !== "hanging-donut" && posterRatio ? String(posterRatio) : undefined,
                 backgroundColor: stylePreset === "hanging-donut" ? "transparent" : backgroundColor,
                 touchAction: "none",
               }}
@@ -2234,8 +2256,8 @@ export default function BannerManagementPage() {
                     alt=""
                     className="h-full w-full"
                     style={{
-                      objectFit: imageFit,
-                      transform: `scale(${imageZoom / 100})`,
+                      objectFit: !textEnabled && stylePreset !== "circle" && stylePreset !== "hanging-donut" ? "contain" : imageFit,
+                      transform: !textEnabled && stylePreset !== "circle" && stylePreset !== "hanging-donut" ? undefined : `scale(${imageZoom / 100})`,
                       transformOrigin: "center",
                     }}
                   />
