@@ -1085,7 +1085,7 @@ export default function KTownPopupBanner() {
 
   return (
     <div
-      className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/55 p-3 sm:p-5"
+      className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/55 p-3 pb-[84px] sm:p-5 sm:pb-[84px]"
       style={{ paddingBottom: "calc(80px + env(safe-area-inset-bottom, 0px))" }}
       role="dialog"
       aria-modal="true"
@@ -1146,7 +1146,7 @@ export default function KTownPopupBanner() {
                 className="h-full w-full"
                 style={{
                   objectFit:
-                    "contain",
+                    isCirclePopup ? imageFit : "fill",
 
                   // Background image zoom is applied to the popup itself.
 

@@ -909,7 +909,7 @@ export default function BannerManagementPage() {
       formData.append("image_y", String(imageY));
       formData.append("image_width", String(imageWidth));
       formData.append("image_height", String(imageHeight));
-      formData.append("image_fit", imageFit);
+      formData.append("image_fit", linkedImage ? "fill" : imageFit);
       formData.append("image_zoom", String(imageZoom));
 
       // 기존에 저장된 이미지를 삭제한 경우 서버에도 삭제 의사를 전달합니다.
@@ -1126,7 +1126,7 @@ export default function BannerManagementPage() {
 
   const resizeStart = useRef<{ x: number; y: number; width: number; height: number; zoom: number } | null>(null);
   const linkedImage = Boolean(imagePreview && imagePosition === "background" && stylePreset !== "hanging-donut" && stylePreset !== "circle");
-  const linkedZoomMax = Math.max(25, Math.min(300, Math.floor(1100 / Math.max(1, popupWidth) * 100)));
+  const linkedZoomMax = 300;
   const linkedZoom = Math.min(imageZoom, linkedZoomMax);
   const linkedWidth = popupWidth * linkedZoom / 100;
   const linkedHeight = popupHeight * linkedZoom / 100;
@@ -2259,7 +2259,7 @@ export default function BannerManagementPage() {
                 maxWidth: "100%",
                 borderRadius: stylePreset === "hanging-donut" ? "0px" : `${popupRadius}px`,
                 boxShadow: stylePreset === "hanging-donut" ? "none" : getPopupShadow(popupShadow),
-                width: linkedImage ? `${Math.min(100, linkedWidth / 1100 * 100)}%` : `min(100%, ${popupWidth}px)`,
+                width: linkedImage ? `min(100%, ${linkedWidth * 0.32}px)` : `min(100%, ${popupWidth}px)`,
                 aspectRatio: stylePreset === "circle" ? "1 / 1" : `${Math.max(1, popupWidth)} / ${Math.max(1, popupHeight)}`,
                 backgroundColor: stylePreset === "hanging-donut" ? "transparent" : backgroundColor,
                 touchAction: "none",
@@ -2282,11 +2282,11 @@ export default function BannerManagementPage() {
                       const width = Math.round(Math.min(720, 2400 / ratio));
                       setPopupWidth(Math.max(320, width));
                       setPopupHeight(Math.round(clamp(Math.max(320, width) * ratio, 320, 2400)));
-                      setImageZoom((zoom) => Math.min(zoom, Math.floor(1100 / Math.max(320, width) * 100)));
+                      setImageFit("fill");
                     }}
                     className="h-full w-full"
                     style={{
-                      objectFit: linkedImage ? "contain" : imageFit,
+                      objectFit: linkedImage ? "fill" : imageFit,
                       transform: stylePreset === "hanging-donut" ? `scale(${imageZoom / 100})` : undefined,
                       transformOrigin: "center",
                     }}
