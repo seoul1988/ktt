@@ -1676,7 +1676,7 @@ export default function BannerManagementPage() {
                     placeholder="https://ktowntriangle.com/your-page"
                     className="w-full rounded-xl border border-[#D9CFC2] bg-white px-4 py-3 text-sm font-bold outline-none focus:border-emerald-600"
                   />
-                  <p className="mt-1 text-xs text-[#667085]">이미지 전체 클릭 시 이동할 주소입니다. 버튼에도 같은 주소를 사용합니다. 내부 경로(/...)도 입력할 수 있습니다.</p>
+                  <p className="mt-1 text-xs text-[#667085]">주소를 비워두면 이미지를 클릭할 때 원본 이미지가 크게 표시됩니다. 주소를 입력하면 해당 링크로 이동합니다. 버튼에도 같은 주소를 사용합니다.</p>
                 </label>
 
                 {buttonEnabled && (

@@ -457,6 +457,21 @@ export default function KTownPopupBanner() {
   const pathname =
     usePathname();
 
+  const [expandedImage, setExpandedImage] = useState<string | null>(null);
+  const [imageScale, setImageScale] = useState(1);
+  useEffect(() => {
+    setExpandedImage(null);
+    setImageScale(1);
+  }, [pathname]);
+  useEffect(() => {
+    if (!expandedImage) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setExpandedImage(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [expandedImage]);
+
   const [
     banners,
     setBanners,
@@ -654,6 +669,26 @@ export default function KTownPopupBanner() {
     !banner
   ) {
     return null;
+  }
+
+  if (expandedImage) {
+    return (
+      <div role="dialog" aria-modal="true" aria-label="Enlarged banner image"
+        className="fixed inset-0 z-[100000] flex flex-col bg-black/95 text-white">
+        <div className="flex shrink-0 items-center justify-end gap-3 p-3" style={{ paddingTop: "max(12px, env(safe-area-inset-top))" }}>
+          <button type="button" aria-label="Zoom out" onClick={() => setImageScale(v => Math.max(1, v - 0.5))}>−</button>
+          <span>{Math.round(imageScale * 100)}%</span>
+          <button type="button" aria-label="Zoom in" onClick={() => setImageScale(v => Math.min(4, v + 0.5))}>+</button>
+          <button type="button" aria-label="Close enlarged image" className="rounded-full bg-white/20 px-4 py-2" onClick={() => setExpandedImage(null)}>×</button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-auto" style={{ touchAction: "pan-x pan-y pinch-zoom", paddingBottom: "env(safe-area-inset-bottom)" }}>
+          <div style={{ width: `${imageScale * 100}%`, height: `${imageScale * 100}%`, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={expandedImage} alt="Enlarged banner" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
+          </div>
+        </div>
+      </div>
+    );
   }
 
   const popupWidth =
@@ -969,6 +1004,11 @@ export default function KTownPopupBanner() {
               className="pointer-events-auto absolute inset-0 z-10 cursor-pointer"
             />
           )}
+          {!link && banner.image_url && (
+            <button type="button" aria-label="Enlarge banner image"
+              className="pointer-events-auto absolute inset-0 z-10 cursor-zoom-in bg-transparent"
+              onClick={() => { setImageScale(1); setExpandedImage(banner.image_url || null); }} />
+          )}
 
           <button
             type="button"
@@ -1199,6 +1239,11 @@ export default function KTownPopupBanner() {
             className="absolute inset-0 z-10 cursor-pointer"
           />
         )}
+          {!link && banner.image_url && (
+            <button type="button" aria-label="Enlarge banner image"
+              className="pointer-events-auto absolute inset-0 z-10 cursor-zoom-in bg-transparent"
+              onClick={() => { setImageScale(1); setExpandedImage(banner.image_url || null); }} />
+          )}
 
         {/* Close */}
         <button
