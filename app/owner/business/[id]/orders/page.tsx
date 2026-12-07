@@ -480,7 +480,7 @@ export default function OwnerOrdersPage() {
                 {(o.restaurant_order_items || []).map((i: any) => {
                   const itemKey = `${o.id}:${i.id}`;
                   const expanded = Boolean(expandedItems[itemKey]);
-                  const options = orderItemOptions(i.selections);
+                  const options = Array.isArray(i.option_labels) ? i.option_labels as string[] : orderItemOptions(i.selections);
                   const note = String(i.instructions || "").trim();
                   const hasDetails = options.length > 0 || Boolean(note);
                   return (

@@ -1082,6 +1082,9 @@ export async function POST(
             ({ group }) => group.is_sub_option_only !== true,
           )
           .sort((a, b) => {
+            const required = (g: any) => g.is_required === true || Number(g.min_select) > 0 || /[1-9]\d*\s*required/i.test(String(g.name || ""));
+            const aRequired = required(a.group), bRequired = required(b.group);
+            if (aRequired !== bRequired) return aRequired ? -1 : 1;
             const aOrder = Number(
               a.group.receipt_print_order ?? 999,
             );

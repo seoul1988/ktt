@@ -1,3 +1,4 @@
+import { withOrderOptionLabels } from "@/lib/restaurant-order/order-option-labels";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getRestaurantSmsConfig, normalizeSmsPhone } from "@/lib/restaurant-order/sms-config";
@@ -87,14 +88,14 @@ export async function sendOrderNotifications(args: Args): Promise<{ email: Resul
     const lines = [intro[event], "", `Order Number: #${number}`, `Order Type: ${order.fulfillment_type === "delivery" ? "Delivery" : "Pickup"}`];
     if (event === "confirmed") {
       const { data: items, error: itemsError } = await db.from("restaurant_order_items")
-        .select("item_name,quantity,line_total,selections,instructions").eq("order_id", orderId).eq("business_id", businessId);
+        .select("menu_item_id,item_name,quantity,line_total,selections,instructions").eq("order_id", orderId).eq("business_id", businessId);
       if (itemsError || !items?.length) {
         result.email = { queued: false, reason: "items_unavailable" };
       } else {
         lines.push("", "Order Details:");
-        for (const item of items) {
+        for (const item of await withOrderOptionLabels(db, businessId, items)) {
           lines.push(`${Number(item.quantity)} x ${clean(item.item_name)} - ${dollars(item.line_total)}`);
-          const options = optionLabels(item.selections);
+          const options = item.option_labels;
           if (options.length) lines.push(`  ${options.join(", ")}`);
           if (item.instructions) lines.push(`  Note: ${clean(item.instructions)}`);
         }

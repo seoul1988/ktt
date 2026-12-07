@@ -601,7 +601,8 @@ export default function MenuItemModal({
           (row) => !Boolean((row.group as any)?.isSubOptionOnly),
         )
         .sort((a, b) => {
-          // 필수 여부와 관계없이 관리자 출력 번호 순으로 표시합니다.
+          // 필수 그룹 먼저, 이후 관리자 출력 번호 순으로 표시합니다.
+          if (a.isRequired !== b.isRequired) return a.isRequired ? -1 : 1;
           const aOrder = Number.isFinite(a.receiptPrintOrder)
             ? a.receiptPrintOrder
             : 999;
