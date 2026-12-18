@@ -1,3 +1,4 @@
+import { publicImageUrl } from "../lib/public-image";
 import { unstable_cache } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
 export const dynamic = "force-dynamic";
@@ -221,7 +222,7 @@ function VideoFirstMedia({
 
   return (
     <img
-      src={imageUrl || "/event.png"}
+      src={publicImageUrl(imageUrl, 640)}
       alt={alt}
       className={`${className} block h-full w-full object-cover object-center`}
       style={{
@@ -323,7 +324,7 @@ function DealMedia({ deal, className }: { deal: any; className: string }) {
 
   return (
     <img
-      src={imageUrl}
+      src={publicImageUrl(imageUrl, 640)}
       alt={deal?.title || business?.name || "Deal"}
       loading="lazy"
       decoding="async"
@@ -971,7 +972,7 @@ const kdramaNews = (todaysKoreaPosts || [])
                 >
                   <div className="w-28 aspect-video shrink-0 overflow-hidden rounded-xl bg-[#F8F3EC]">
                     <img
-                      src={grandOpeningImage}
+                      src={publicImageUrl(grandOpeningImage, 384)}
                       alt={
                         mainGrandOpening.business_name ||
                         mainGrandOpening.title ||
