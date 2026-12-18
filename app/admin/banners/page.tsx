@@ -387,25 +387,22 @@ async function resizePopupImagePreservingPng(file: File) {
   context.imageSmoothingQuality = "high";
   context.drawImage(image, 0, 0, width, height);
 
-  const isPng =
-    file.type === "image/png" ||
-    file.name.toLowerCase().endsWith(".png");
 
-  return new Promise<{ blob: Blob; extension: "png" | "webp" }>((resolve, reject) => {
+  return new Promise<{ blob: Blob; extension: "webp" }>((resolve, reject) => {
     canvas.toBlob(
       (blob) => {
-        if (!blob) {
+        if (!blob || blob.type !== "image/webp") {
           reject(new Error("Image conversion failed."));
           return;
         }
 
         resolve({
           blob,
-          extension: isPng ? "png" : "webp",
+          extension: "webp",
         });
       },
-      isPng ? "image/png" : "image/webp",
-      isPng ? undefined : 0.82,
+      "image/webp",
+      0.82,
     );
   });
 }
@@ -983,7 +980,7 @@ export default function BannerManagementPage() {
 
         setImageStatus(
           isPng
-            ? "Keeping PNG transparency and uploading..."
+            ? "Converting transparent PNG to WEBP and uploading..."
             : "Converting the image to WEBP and uploading...",
         );
 
