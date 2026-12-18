@@ -22,7 +22,8 @@ const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
 });
 
 const args = process.argv.slice(2);
-const dryRun = args.includes("--dry-run");
+const dryRun = !args.includes("--apply");
+if (new URL(SUPABASE_URL).hostname !== "zultqdhzynoftvaglant.supabase.co") throw new Error("KTOWN project only");
 const limitArg = args.find((arg) => arg.startsWith("--limit="));
 const limit = limitArg ? Number(limitArg.split("=")[1]) : null;
 
@@ -175,7 +176,7 @@ async function optimizeImage(originalPath) {
   }
 
 if (
-  false &&
+  metadata.format === "webp" &&
   metadata.width <= MAX_WIDTH &&
   metadata.height <= MAX_HEIGHT &&
   originalBuffer.length <= 500 * 1024
@@ -206,7 +207,7 @@ if (
     })
     .toBuffer();
 
-  if (false && optimizedBuffer.length >= originalBuffer.length) {
+  if (optimizedBuffer.length >= originalBuffer.length) {
     console.log(
       `SKIP no savings: ${originalPath} ` +
         `(${formatBytes(originalBuffer.length)} → ${formatBytes(optimizedBuffer.length)})`,
