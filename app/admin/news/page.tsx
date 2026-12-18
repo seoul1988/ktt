@@ -460,22 +460,15 @@ function AdminBusinessNewsContent() {
 
     imageBitmap.close();
 
-    const outputType =
-      file.type === "image/png"
-        ? "image/webp"
-        : "image/jpeg";
-
-    const extension =
-      outputType === "image/webp"
-        ? "webp"
-        : "jpg";
+    const outputType = "image/webp";
+    const extension = "webp";
 
     const blob =
       await new Promise<Blob>(
         (resolve, reject) => {
           canvas.toBlob(
             (result) => {
-              if (result) {
+              if (result && result.type === outputType) {
                 resolve(result);
               } else {
                 reject(
