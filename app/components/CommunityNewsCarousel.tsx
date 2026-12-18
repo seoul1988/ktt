@@ -383,7 +383,7 @@ export default function CommunityNewsCarousel({
                         {news.image_url ? (
                           <img
                             src={
-                              news.image_url
+                              Math.abs(index - activeIndex) <= 3 ? news.image_url : undefined
                             }
                             alt={title}
                             loading="lazy"
