@@ -1,3 +1,4 @@
+import { optimizeUploadImage } from "@/lib/optimize-upload-image";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "crypto";
@@ -38,20 +39,6 @@ async function getBusinessId(context: RouteContext) {
   return businessId;
 }
 
-function extensionFromFile(file: File) {
-  const original = file.name.split(".").pop()?.toLowerCase();
-
-  if (original && /^[a-z0-9]{2,5}$/.test(original)) {
-    return original;
-  }
-
-  const mime = file.type.toLowerCase();
-
-  if (mime === "image/png") return "png";
-  if (mime === "image/webp") return "webp";
-  if (mime === "image/gif") return "gif";
-  return "jpg";
-}
 
 export async function POST(
   request: NextRequest,
@@ -86,18 +73,18 @@ export async function POST(
       );
     }
 
-    const extension = extensionFromFile(fileValue);
+    const optimized = await optimizeUploadImage(fileValue);
+    const extension = optimized.ext;
     const imagePath =
       `${businessId}/${Date.now()}-${randomUUID()}.${extension}`;
 
-    const bytes = Buffer.from(
-      await fileValue.arrayBuffer(),
-    );
+    const bytes = optimized.bytes;
 
     const uploaded = await supabase.storage
       .from(BUCKET)
       .upload(imagePath, bytes, {
-        contentType: fileValue.type,
+        contentType: optimized.contentType,
+        cacheControl: "31536000",
         upsert: false,
       });
 
