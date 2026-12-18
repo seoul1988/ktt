@@ -1,3 +1,5 @@
+import { unstable_cache } from "next/cache";
+import { createClient } from "@supabase/supabase-js";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
@@ -482,6 +484,35 @@ function isMainVisibleBusiness(
 
 
 
+// Anonymous client only: never cache a signed-in user's data.
+const publicNewsClient = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+
+const loadCachedPublicNews = unstable_cache(async () => {
+  const { data: todaysKoreaPosts, error: todaysKoreaError } =
+    await publicNewsClient
+      .from("todays_korea_posts")
+      .select(
+        `
+          id,
+          category,
+          title,
+          summary,
+          source_name,
+          source_url,
+          image_url,
+          published_at
+        `
+      )
+      .eq("is_active", true)
+      .order("published_at", {
+        ascending: false,
+        nullsFirst: false,
+      });
+
+  if (todaysKoreaError) throw new Error(todaysKoreaError.message);
+  return todaysKoreaPosts;
+}, ["ktown-home-public-news-v1"], { revalidate: 300 });
+
 export default async function Home() {
   const nowDate = new Date();
   const now = nowDate.toISOString();
@@ -752,30 +783,11 @@ const trending = [...spots]
    * RSS에서 자동 수집된 활성 기사만 가져옵니다.
    * 카테고리별 최신 3개가 is_active = true로 유지됩니다.
    */
-  const { data: todaysKoreaPosts, error: todaysKoreaError } =
-    await supabase
-      .from("todays_korea_posts")
-      .select(
-        `
-          id,
-          category,
-          title,
-          summary,
-          source_name,
-          source_url,
-          image_url,
-          published_at
-        `
-      )
-      .eq("is_active", true)
-      .order("published_at", {
-        ascending: false,
-        nullsFirst: false,
-      });
+  const todaysKoreaPosts = await loadCachedPublicNews().catch((error) => {
+    console.error("Today's Korea load error:", error);
+    return [];
+  });
 
-  if (todaysKoreaError) {
-    console.error("Today’s Korea load error:", todaysKoreaError);
-  }
 
 const kpopNews = (todaysKoreaPosts || [])
   .filter((post: any) => post.category === "kpop")
