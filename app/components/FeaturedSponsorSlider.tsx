@@ -68,7 +68,15 @@ export default function FeaturedSponsorSlider({
                   <Link href={`/business/${spot.id}`} className="block">
                     <div className="h-56 w-full overflow-hidden bg-white">
                       <img
-                        src={spot.image_url || "/event.png"}
+                        src={spot.thumbnail_url || spot.image_url || "/event.png"}
+                        loading="lazy"
+                        decoding="async"
+                        onError={(event) => {
+                          const image = event.currentTarget;
+                          const fallback = spot.image_url || "/event.png";
+                          if (image.getAttribute("src") !== fallback) image.src = fallback;
+                          else if (image.getAttribute("src") !== "/event.png") image.src = "/event.png";
+                        }}
                         alt={spot.name || "Business"}
                         className="h-full w-full object-contain"
                       />
