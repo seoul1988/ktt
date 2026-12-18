@@ -25,7 +25,7 @@ function change(v){
  }catch{return v;}
 }
 const targets={"ads":"images,thumbnail_url","business_instagram_posts":"original_image_url,stored_image_url","business_news":"featured_image_url,image_url,images,media_type,thumbnail_url","businesses":"flipbook_ad_image_url,image_url,image_url_2,image_url_3,image_urls,slider_image_urls,thumbnail_url","deal_items":"image_url","deals":"image_url","grand_openings":"image_url,images","ktowntriangle_banners":"image_path","market_items":"images,thumbnail_url"};
-const apply=false;
+const apply=process.argv.includes("--apply");
 let count=0;
 for(const [table,cols] of Object.entries(targets)){
  let offset=0;
