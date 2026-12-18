@@ -1,5 +1,6 @@
 "use client";
 
+import { publicImageUrl } from "../../lib/public-image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 
@@ -141,7 +142,7 @@ export default function CommunityAdsSlider({ ads }: { ads: AdItem[] }) {
           const card = (
             <div className="relative aspect-[16/7] w-full overflow-hidden rounded-2xl border border-[#E8DED1] bg-white shadow-sm">
               <img
-                src={ad.imageUrl}
+                src={publicImageUrl(ad.imageUrl, 1200)}
                 alt={ad.title || ad.name || "Advertisement"}
                 loading={index === 0 ? "eager" : "lazy"}
                 decoding="async"
