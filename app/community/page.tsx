@@ -1,3 +1,5 @@
+import { unstable_cache } from "next/cache";
+import { createClient } from "@supabase/supabase-js";
 import Link from "next/link";
 import { supabase } from "../../lib/supabase";
 import CommunityBottomNav from "../components/CommunityBottomNav";
@@ -10,6 +12,44 @@ import CommunityAdsSlider from "../components/CommunityAdsSlider";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
+
+// Anonymous client only: never cache a signed-in user's data.
+const publicNewsClient = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+
+const loadCachedPublicNews = unstable_cache(async () => {
+  const newsSelect =
+    "id, region, source, title, summary, article_url, image_url, published_at";
+
+  const [
+    { data: koreaNewsData, error: koreaNewsError },
+    { data: usNewsData, error: usNewsError },
+  ] = await Promise.all([
+    publicNewsClient
+      .from("community_news")
+      .select(newsSelect)
+      .eq("region", "korea")
+      .eq("active", true)
+      .order("published_at", {
+        ascending: false,
+        nullsFirst: false,
+      })
+      .limit(12),
+
+    publicNewsClient
+      .from("community_news")
+      .select(newsSelect)
+      .eq("region", "us")
+      .eq("active", true)
+      .order("published_at", {
+        ascending: false,
+        nullsFirst: false,
+      })
+      .limit(12),
+  ]);
+
+  if (koreaNewsError || usNewsError) throw new Error(koreaNewsError?.message || usNewsError?.message);
+  return { koreaNewsData, usNewsData };
+}, ["ktown-community-public-news-v1"], { revalidate: 300 });
 
 export default async function CommunityPage() {
   const today = new Date().toISOString().slice(0, 10);
@@ -98,53 +138,10 @@ export default async function CommunityPage() {
 
   const latestRegisteredNews = registeredNewsData?.[0] ?? null;
 
-  const newsSelect =
-    "id, region, source, title, summary, article_url, image_url, published_at";
-
-  const [
-    { data: koreaNewsData, error: koreaNewsError },
-    { data: usNewsData, error: usNewsError },
-  ] = await Promise.all([
-    supabase
-      .from("community_news")
-      .select(newsSelect)
-      .eq("region", "korea")
-      .eq("active", true)
-      .order("published_at", {
-        ascending: false,
-        nullsFirst: false,
-      })
-      .limit(12),
-
-    supabase
-      .from("community_news")
-      .select(newsSelect)
-      .eq("region", "us")
-      .eq("active", true)
-      .order("published_at", {
-        ascending: false,
-        nullsFirst: false,
-      })
-      .limit(12),
-  ]);
-
-  if (koreaNewsError) {
-    console.error("community korea news error:", {
-      message: koreaNewsError.message,
-      details: koreaNewsError.details,
-      hint: koreaNewsError.hint,
-      code: koreaNewsError.code,
-    });
-  }
-
-  if (usNewsError) {
-    console.error("community us news error:", {
-      message: usNewsError.message,
-      details: usNewsError.details,
-      hint: usNewsError.hint,
-      code: usNewsError.code,
-    });
-  }
+  const { koreaNewsData, usNewsData } = await loadCachedPublicNews().catch((error) => {
+    console.error("Community news load error:", error);
+    return { koreaNewsData: [], usNewsData: [] };
+  });
 
   const koreaNews = koreaNewsData ?? [];
   const usNews = usNewsData ?? [];
