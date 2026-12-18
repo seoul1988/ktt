@@ -1,5 +1,9 @@
 import {createClient} from "@supabase/supabase-js";
 import sharp from "sharp";
+import {createHash} from "node:crypto";
+import {writeFile} from "node:fs/promises";
+const apply=process.argv.includes("--apply");
+const manifest=[];
 const url=process.env.SUPABASE_URL;
 if(new URL(url).hostname!=="zultqdhzynoftvaglant.supabase.co") throw Error("Wrong project");
 const sb=createClient(url,process.env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false}});
@@ -15,9 +19,16 @@ for(const item of items){
  if((meta.pages??1)>1){skipped++;continue;}
  const output=await sharp(input).rotate().resize({width:1600,height:1600,fit:"inside",withoutEnlargement:true}).webp({quality:82,alphaQuality:100}).toBuffer();
  if(output.length>=input.length){skipped++;continue;}
+ const path="_optimized/"+createHash("sha256").update(item.name).digest("hex")+".webp";
+ if(apply){
+ const {error:uploadError}=await sb.storage.from(item.bucket_id).upload(path,output,{contentType:"image/webp",cacheControl:"31536000",upsert:false});
+ if(uploadError)throw uploadError;
+ }
+ manifest.push({...item,newPath:path,newBytes:output.length});
  before+=input.length;after+=output.length;ok++;
  console.log("DRY",item.bucket_id,item.name,input.length,output.length);
  }catch(e){failed++;console.error("FAIL",item.bucket_id,item.name,e.message);}
 }
-console.log(JSON.stringify({ok,failed,skipped,before,after,saved:before-after}));
+await writeFile("website-market-manifest.json",JSON.stringify(manifest,null,2));
+console.log(JSON.stringify({ok,failed,skipped,before,after,saved:before-after,apply}));
 if(failed)process.exitCode=1;
