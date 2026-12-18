@@ -1,0 +1,32 @@
+name: KTown Remaining Original Cleanup
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        description: 'Preview or remove backed-up unreferenced originals'
+        options:
+          - dry-run
+          - apply
+        default: dry-run
+permissions:
+  contents: read
+concurrency:
+  group: ktown-remaining-original-cleanup
+  cancel-in-progress: false
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - name: Recheck references and clean backed-up originals
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          MODE: ${{ inputs.mode }}
+        run: node scripts/cleanup-remaining-originals.mjs "--$MODE"
