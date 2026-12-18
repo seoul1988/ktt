@@ -24,6 +24,7 @@ function change(v){
  }catch{return v;}
 }
 const targets={businesses:"image_url,image_url_2,image_url_3,image_urls,slider_image_urls,thumbnail_url,flipbook_ad_image_url,website_settings",business_sections:"content,settings",market_items:"images,thumbnail_url",business_gallery_images:"image_url,thumbnail_url,storage_path,thumbnail_storage_path,file_name"};
+const apply=process.argv.includes("--apply");
 let count=0;
 for(const [table,cols] of Object.entries(targets)){
  let offset=0;
@@ -35,6 +36,19 @@ for(const [table,cols] of Object.entries(targets)){
  if(table==="business_gallery_images"&&Object.keys(patch).length){console.log("SKIP gallery requires coordinated storage paths",row.id);continue;}
  if(!Object.keys(patch).length)continue;
  console.log("PLAN",table,row.id,Object.keys(patch).join(","));
+ if(apply){
+ let q=sb.from(table).update(patch).eq("id",row.id);
+ for(const c of Object.keys(patch)){
+ const old=row[c];
+ if(old===null)q=q.is(c,null);
+ else if(Array.isArray(old))q=q.eq(c,"{"+old.map(x=>'"'+String(x).replace(/\\/g,"\\\\").replace(/"/g,'\\"')+'"').join(",")+"}");
+ else if(typeof old==="object")q=q.eq(c,JSON.stringify(old));
+ else q=q.eq(c,old);
+ }
+ const {data:updated,error:err}=await q.select("id");
+ if(err||updated.length!==1)throw Error("Update conflict "+table+" "+row.id+" "+(err?.message??""));
+ console.log("UPDATED",table,row.id);
+ }
  count++;
  }
  if(data.length<100)break;offset+=data.length;
