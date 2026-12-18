@@ -6,6 +6,14 @@ const nextConfig: NextConfig = {
     "10.0.0.74:3000",
   ],
 
+  images: {
+    remotePatterns: [
+      { protocol: "https", hostname: "zultqdhzynoftvaglant.supabase.co", pathname: "/storage/v1/object/public/**" },
+    ],
+    formats: ["image/webp"],
+    minimumCacheTTL: 86400,
+  },
+
   experimental: {
     webpackBuildWorker: true,
 
