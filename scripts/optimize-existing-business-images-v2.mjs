@@ -66,6 +66,7 @@ function getStoragePath(urlValue) {
 
   try {
     const url = new URL(urlValue);
+    if (url.hostname !== new URL(SUPABASE_URL).hostname) return null;
     const decodedPath = decodeURIComponent(url.pathname);
 
     const markers = [
@@ -124,7 +125,7 @@ async function loadBusinesses() {
 
     const { data, error } = await supabase
       .from("businesses")
-      .select("id, image_url, image_urls, flipbook_ad_image_url")
+      .select("id, image_url, image_url_2, image_url_3, image_urls, slider_image_urls, flipbook_ad_image_url")
       .range(from, to);
 
     if (error) throw error;
@@ -273,45 +274,25 @@ if (
 }
 
 async function updateBusinessRow(business, replacements) {
-  const newImageUrl = replaceUrlValue(
-    business.image_url,
-    replacements,
-  );
-
-  const newImageUrls = Array.isArray(business.image_urls)
-    ? business.image_urls.map((url) =>
-        replaceUrlValue(url, replacements),
-      )
-    : business.image_urls;
-
-  const newFlipbookUrl = replaceUrlValue(
-    business.flipbook_ad_image_url,
-    replacements,
-  );
-
-  const hasChanges =
-    newImageUrl !== business.image_url ||
-    JSON.stringify(newImageUrls) !==
-      JSON.stringify(business.image_urls) ||
-    newFlipbookUrl !== business.flipbook_ad_image_url;
-
-  if (!hasChanges) return;
-
+  const patch = {};
+  for (const field of ["image_url", "image_url_2", "image_url_3", "image_urls", "slider_image_urls", "flipbook_ad_image_url"]) {
+    const old = business[field];
+    const next = Array.isArray(old) ? old.map(value => replaceUrlValue(value, replacements)) : replaceUrlValue(old, replacements);
+    if (JSON.stringify(old) !== JSON.stringify(next)) patch[field] = next;
+  }
+  if (!Object.keys(patch).length) return;
   if (dryRun) {
     console.log(`DRY DB update business: ${business.id}`);
     stats.dbUpdated++;
     return;
   }
-
-  const { error } = await supabase
-    .from("businesses")
-    .update({
-      image_url: newImageUrl,
-      image_urls: newImageUrls,
-      flipbook_ad_image_url: newFlipbookUrl,
-    })
-    .eq("id", business.id);
-
+  let query = supabase.from("businesses").update(patch).eq("id", business.id);
+  for (const field of Object.keys(patch)) {
+    const old = business[field];
+    query = old === null ? query.is(field, null) : query.eq(field, Array.isArray(old) ? "{" + old.map(v => '"' + String(v).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"').join(",") + "}" : old);
+  }
+  const { data, error } = await query.select("id");
+  if (!error && !data?.length) throw new Error("Concurrent image edit; skipped business " + business.id);
   if (error) {
     throw new Error(
       `Business ${business.id} DB 업데이트 실패: ${error.message}`,
@@ -335,7 +316,7 @@ async function main() {
   const uniquePaths = new Set();
 
   for (const business of businesses) {
-    const values = [];
+    const values = [business.image_url_2, business.image_url_3, ...(Array.isArray(business.slider_image_urls) ? business.slider_image_urls : [])];
 
     if (business.image_url) {
       values.push(business.image_url);
