@@ -2,8 +2,13 @@ name: KTown Triangle Auto Update
 
 on:
   schedule:
-    # 기존 커뮤니티/연예 뉴스: 매시간 7분
-    - cron: "7 * * * *"
+    # 커뮤니티/연예 뉴스: 매일 미 동부시간 오전 10시, 오후 5시
+    - cron: "0 17 * * *"
+      timezone: "America/New_York"
+
+    # Google Ratings: 매일 미 동부시간 자정 7분
+    - cron: "7 0 * * *"
+      timezone: "America/New_York"
 
     # 영업시간: 매일 미 동부시간 오전 10시 (서머타임 자동 대응)
     - cron: "0 10 * * *"
@@ -19,7 +24,7 @@ concurrency:
 jobs:
   community_news:
     name: Update Korea and US News
-    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '7 * * * *'
+    if: github.event_name == 'workflow_dispatch' || (github.event.schedule == '0 10 * * *' || github.event.schedule == '0 17 * * *')
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -43,7 +48,7 @@ jobs:
 
   todays_korea:
     name: Update Celebrity News
-    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '7 * * * *'
+    if: github.event_name == 'workflow_dispatch' || (github.event.schedule == '0 10 * * *' || github.event.schedule == '0 17 * * *')
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -67,7 +72,7 @@ jobs:
 
   google_ratings:
     name: Update Google Ratings
-    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '7 * * * *'
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '7 0 * * *'
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -85,7 +90,7 @@ jobs:
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             echo "should_run=true" >> "$GITHUB_OUTPUT"
             echo "Manual test: Google Ratings will run."
-          elif [ "$EVENT_NAME" = "schedule" ] && [ "$ET_HOUR" = "0" ]; then
+          elif [ "$EVENT_NAME" = "schedule" ]; then
             echo "should_run=true" >> "$GITHUB_OUTPUT"
             echo "Scheduled Google Ratings update will run."
           else
