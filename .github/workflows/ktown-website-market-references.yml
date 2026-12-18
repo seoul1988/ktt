@@ -1,6 +1,13 @@
 name: KTown Website Market References
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options:
+          - dry-run
+          - apply
+        default: dry-run
 permissions:
   contents: read
 jobs:
@@ -15,4 +22,5 @@ jobs:
       - env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: node scripts/audit-website-market-references.mjs
+          MODE: ${{ inputs.mode }}
+        run: node scripts/audit-website-market-references.mjs "--$MODE"
