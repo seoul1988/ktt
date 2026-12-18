@@ -1,3 +1,4 @@
+import { optimizeUploadImage } from "@/lib/optimize-upload-image";
 import { randomUUID } from "crypto";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
@@ -329,15 +330,15 @@ async function uploadImage(
 
   await ensureBucket(supabase);
 
-  const extension = isPng ? "png" : "webp";
-  const contentType = isPng ? "image/png" : "image/webp";
+  const extension = "webp";
+  const contentType = "image/webp";
 
   const path =
     `site/${Date.now()}-${randomUUID()}.${extension}`;
 
-  const bytes = new Uint8Array(
-    await file.arrayBuffer(),
-  );
+  const optimized = await optimizeUploadImage(file);
+  if (optimized.ext !== "webp") throw new Error("Only static WebP banners are supported");
+  const bytes = optimized.bytes;
 
   const { data, error } =
     await supabase.storage
