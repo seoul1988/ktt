@@ -1,6 +1,13 @@
 name: KTown Website and Market Image Audit
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options:
+          - dry-run
+          - apply
+        default: dry-run
 permissions:
   contents: read
 jobs:
@@ -13,8 +20,13 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-audit --no-fund
-      - name: Test image compression without changes
+      - name: Stage image compression without changing references
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: node scripts/optimize-website-market-images.mjs
+          MODE: ${{ inputs.mode }}
+        run: node scripts/optimize-website-market-images.mjs "--$MODE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: website-market-manifest
+          path: website-market-manifest.json
