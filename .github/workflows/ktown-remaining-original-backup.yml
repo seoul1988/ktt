@@ -1,0 +1,25 @@
+name: KTown Remaining Original Backup
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/backup-remaining-originals.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: remaining-original-backup
+          path: remaining-original-backup/
+          retention-days: 30
+          if-no-files-found: error
