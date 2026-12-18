@@ -1,6 +1,13 @@
 name: KTown Remaining Image Audit
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options:
+          - dry-run
+          - apply
+        default: dry-run
 permissions:
   contents: read
 jobs:
@@ -16,4 +23,9 @@ jobs:
       - env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: node scripts/audit-remaining-images.mjs
+          MODE: ${{ inputs.mode }}
+        run: node scripts/audit-remaining-images.mjs "--$MODE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: remaining-image-manifest
+          path: remaining-image-manifest.json
