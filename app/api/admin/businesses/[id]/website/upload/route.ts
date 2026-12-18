@@ -1,3 +1,4 @@
+import { optimizeUploadImage } from "@/lib/optimize-upload-image";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
@@ -187,7 +188,8 @@ export async function POST(
     const supabase = getSupabaseAdmin();
     await ensureBucket(supabase);
 
-    const ext = isVideo
+    const optimized = !isVideo && !isPdf ? await optimizeUploadImage(file) : null;
+    const ext = optimized?.ext ?? (isVideo
       ? file.type === "video/webm" ||
         file.name.toLowerCase().endsWith(".webm")
         ? "webm"
@@ -200,15 +202,15 @@ export async function POST(
             ? "png"
             : file.type === "image/gif"
               ? "gif"
-              : "jpg";
+              : "jpg");
 
-    const contentType = isVideo
+    const contentType = optimized?.contentType ?? (isVideo
       ? ext === "webm"
         ? "video/webm"
         : "video/mp4"
       : isPdf
         ? "application/pdf"
-        : file.type || `image/${ext}`;
+        : file.type || `image/${ext}`);
 
     const originalBase =
       safeName(
@@ -229,7 +231,7 @@ export async function POST(
       `${crypto.randomUUID()}-${originalBase}.${ext}`;
 
     const bytes =
-      new Uint8Array(await file.arrayBuffer());
+      optimized?.bytes ?? new Uint8Array(await file.arrayBuffer());
 
     const { error: uploadError } =
       await supabase.storage
@@ -264,7 +266,7 @@ export async function POST(
         : isPdf
           ? "pdf"
           : "image",
-      size: file.size,
+      size: bytes.byteLength,
       contentType,
     });
   } catch (error) {
