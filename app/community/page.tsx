@@ -1,3 +1,4 @@
+import { publicImageUrl } from "../../lib/public-image";
 import { unstable_cache } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
 import Link from "next/link";
@@ -422,7 +423,7 @@ export default async function CommunityPage() {
                 >
                   {event.image_url ? (
                     <img
-                      src={event.image_url}
+                      src={publicImageUrl(event.image_url, 640)}
                       alt={event.title || "Event"}
                       className="h-full w-full object-cover"
                     />
@@ -511,7 +512,7 @@ export default async function CommunityPage() {
             >
               <div className="relative h-64 w-full overflow-hidden bg-[#E8DED1]">
                 <img
-                  src={grandOpeningImage}
+                  src={publicImageUrl(grandOpeningImage, 640)}
                   alt={
                     latestGrandOpening.business_name ||
                     latestGrandOpening.title ||
@@ -592,7 +593,7 @@ export default async function CommunityPage() {
                   >
                     {deal.image_url ? (
                       <img
-                        src={deal.image_url}
+                        src={publicImageUrl(deal.image_url, 640)}
                         alt={deal.title || "Deal"}
                         className="h-full w-full object-cover"
                       />
@@ -672,7 +673,7 @@ export default async function CommunityPage() {
                 <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#DDE5F0]">
                   {latestRegisteredNews.image_url ? (
                     <img
-                      src={latestRegisteredNews.image_url}
+                      src={publicImageUrl(latestRegisteredNews.image_url, 640)}
                       alt={latestRegisteredNews.title || latestRegisteredNews.category || "등록 뉴스"}
                       className="h-full w-full object-cover"
                     />
