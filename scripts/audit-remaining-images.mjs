@@ -2,7 +2,7 @@ import {createClient} from "@supabase/supabase-js";
 import sharp from "sharp";
 import {createHash} from "node:crypto";
 import {writeFile} from "node:fs/promises";
-const apply=false;
+const apply=process.argv.includes("--apply");
 const manifest=[];
 const url=process.env.SUPABASE_URL;
 if(new URL(url).hostname!=="zultqdhzynoftvaglant.supabase.co") throw Error("Wrong project");
