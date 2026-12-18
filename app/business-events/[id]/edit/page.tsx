@@ -1,5 +1,7 @@
 "use client";
 
+
+import { compressBrowserImage } from "@/lib/compress-browser-image";
 import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -372,6 +374,7 @@ function EditBusinessEventForm({ event }: { event: any }) {
   }
 
   async function uploadFile(file: File, bucket: string, folder: string) {
+    file = await compressBrowserImage(file);
     const ext = file.name.split(".").pop()?.toLowerCase() || "mp4";
     const fileName = `${folder}/${Date.now()}-${Math.random()
       .toString(36)
