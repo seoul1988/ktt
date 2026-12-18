@@ -831,15 +831,8 @@ const kdramaNews = (todaysKoreaPosts || [])
 
   // A business may have COMING SOON in businesses.category without
   // an entry in business_categories.
-  const { data: candidateBusinesses, error: candidateBusinessError } = await supabase
-    .from("businesses")
-    .select("*")
-    .eq("hidden", false)
-    .order("created_at", { ascending: false });
-
-  if (candidateBusinessError) {
-    console.error("Coming Soon business load error:", candidateBusinessError);
-  }
+  // Reuse the identical public business query already performed above.
+  const candidateBusinesses = allSpots;
 
   const comingSoonBusinessIdSet = new Set(comingSoonBusinessIds);
   const comingSoonBusinesses = (candidateBusinesses || []).filter((business: any) =>
