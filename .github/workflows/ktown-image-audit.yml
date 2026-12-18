@@ -1,0 +1,23 @@
+name: KTown Image Audit
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ktown-image-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - name: Estimate business image savings (no writes)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/optimize-existing-business-images-v2.mjs --dry-run
