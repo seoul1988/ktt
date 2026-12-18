@@ -2,7 +2,7 @@ export async function createImageThumbnail(
   file: File,
   maxWidth = 400,
   maxHeight = 400,
-  quality = 0.8,
+  quality = 0.75,
 ): Promise<Blob> {
   const image = await createImageBitmap(file);
 
@@ -49,7 +49,7 @@ export async function createImageThumbnail(
   return new Promise((resolve, reject) => {
     canvas.toBlob(
       (blob) => {
-        if (!blob) {
+        if (!blob || blob.type !== "image/webp") {
           reject(
             new Error(
               "썸네일 생성에 실패했습니다.",
