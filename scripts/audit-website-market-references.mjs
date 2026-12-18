@@ -29,7 +29,7 @@ let count=0;
 for(const [table,cols] of Object.entries(targets)){
  let offset=0;
  while(true){
- const {data,error}=await sb.from(table).select("id,"+cols).order("id").range(offset,offset+99);
+ const {data,error}=await sb.from(table).select("id,"+cols+(table==="business_sections"?",updated_at":"")).order("id").range(offset,offset+99);
  if(error)throw error;
  for(const row of data){
  const patch={};for(const c of cols.split(",")){const n=change(row[c]);if(JSON.stringify(n)!==JSON.stringify(row[c]))patch[c]=n;}
@@ -38,7 +38,9 @@ for(const [table,cols] of Object.entries(targets)){
  console.log("PLAN",table,row.id,Object.keys(patch).join(","));
  if(apply){
  let q=sb.from(table).update(patch).eq("id",row.id);
- for(const c of Object.keys(patch)){
+ if(table==="business_sections"){
+ if(row.updated_at===null)q=q.is("updated_at",null);else q=q.eq("updated_at",row.updated_at);
+ }else for(const c of Object.keys(patch)){
  const old=row[c];
  if(old===null)q=q.is(c,null);
  else if(Array.isArray(old))q=q.eq(c,"{"+old.map(x=>'"'+String(x).replace(/\\/g,"\\\\").replace(/"/g,'\\"')+'"').join(",")+"}");
