@@ -1,4 +1,6 @@
 "use client";
+
+import { compressBrowserImage } from "@/lib/compress-browser-image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "../../../../lib/supabase";
@@ -263,11 +265,13 @@ export default function AdminCommunityEventsPage() {
 
                   setUploading(true);
 
-                  const fileName = `${Date.now()}-${file.name}`;
+                  let optimized: File;
+                  try { optimized = await compressBrowserImage(file); } catch (err) { alert(String(err)); setUploading(false); return; }
+                  const fileName = `${Date.now()}-${optimized.name}`;
 
                   const { error } = await supabase.storage
                     .from("community-events")
-                    .upload(fileName, file);
+                    .upload(fileName, optimized, {contentType: optimized.type, cacheControl: "31536000"});
 
                   if (error) {
                     alert(error.message);
