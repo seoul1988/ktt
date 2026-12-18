@@ -1,6 +1,14 @@
 name: KTown Image Audit
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Dry run or apply (originals retained)'
+        type: choice
+        options:
+          - dry-run
+          - apply
+        default: dry-run
 permissions:
   contents: read
 concurrency:
@@ -16,8 +24,14 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-audit --no-fund
-      - name: Estimate business image savings (no writes)
+      - name: Optimize business images (selected mode)
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: node scripts/optimize-existing-business-images-v2.mjs --dry-run
+          AUDIT_MODE: ${{ inputs.mode }}
+        run: |
+          if [ "$AUDIT_MODE" = apply ]; then
+            node scripts/optimize-existing-business-images-v2.mjs --apply
+          else
+            node scripts/optimize-existing-business-images-v2.mjs --dry-run
+          fi
