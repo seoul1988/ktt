@@ -283,7 +283,7 @@ export default function TodaysKoreaNewsModal({
                     scrollBehavior: "smooth",
                   }}
                 >
-                  {activePosts.map((post) => (
+                  {activePosts.map((post, index) => (
                     <button
                       key={post.id}
                       type="button"
@@ -293,7 +293,7 @@ export default function TodaysKoreaNewsModal({
                     >
                       <div className="relative h-[120px] w-full shrink-0 overflow-hidden rounded-xl bg-gray-100">
                         <img
-                          src={post.image_url || "/event.png"}
+                          src={Math.abs(index - activeSlide) <= 3 ? (post.image_url || "/event.png") : undefined}
                           alt={post.title}
                           loading="lazy"
                           decoding="async"
