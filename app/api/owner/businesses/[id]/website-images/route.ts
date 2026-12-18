@@ -1,3 +1,4 @@
+import { optimizeUploadImage } from "@/lib/optimize-upload-image";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
@@ -86,10 +87,11 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const { data: last } = await admin.from("business_website_images").select("display_order")
       .eq("business_id", businessId).eq("image_type", type).order("display_order", { ascending: false }).limit(1).maybeSingle();
 
-    const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : file.type === "image/gif" ? "gif" : "jpg";
+    const optimized = await optimizeUploadImage(file);
+    const ext = optimized.ext;
     const storagePath = `website/${businessId}/${type}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
-    const { error: uploadError } = await admin.storage.from(BUCKET).upload(storagePath, new Uint8Array(await file.arrayBuffer()), {
-      contentType: file.type || `image/${ext}`, cacheControl: "31536000", upsert: false,
+    const { error: uploadError } = await admin.storage.from(BUCKET).upload(storagePath, optimized.bytes, {
+      contentType: optimized.contentType, cacheControl: "31536000", upsert: false,
     });
     if (uploadError) throw uploadError;
 
