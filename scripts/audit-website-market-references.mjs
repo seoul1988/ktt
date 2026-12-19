@@ -48,7 +48,11 @@ for(const [table,cols] of Object.entries(targets)){
  else q=q.eq(c,old);
  }
  const {data:updated,error:err}=await q.select("id");
- if(err||updated.length!==1)throw Error("Update conflict "+table+" "+row.id+" "+(err?.message??""));
+ if(err||updated?.length!==1){
+  console.error("UPDATE_FAILED",JSON.stringify({table,id:row.id,columns:Object.keys(patch),code:err?.code??null,message:err?.message??null,details:err?.details??null,hint:err?.hint??null,updatedRows:updated?.length??null}));
+  if(err)throw err;
+  throw Error("Update conflict "+table+" "+row.id+"; source row changed or was not updated");
+ }
  console.log("UPDATED",table,row.id);
  }
  count++;
